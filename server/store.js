@@ -156,19 +156,6 @@ const questions = [
   },
   {
     id: 'q12',
-    text: 'Best Music Video',
-    options: [
-      { id: 'q12-a', label: '"Manchild" – Sabrina Carpenter' },
-      { id: 'q12-b', label: '"So Be It" – Clipse' },
-      { id: 'q12-c', label: '"Anxiety" – Doechii' },
-      { id: 'q12-d', label: '"Love" – OK Go' },
-      { id: 'q12-e', label: '"Young Lion" – Sade' }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
-  {
-    id: 'q13',
     text: 'Best Latin Pop Album',
     options: [
       { id: 'q13-a', label: 'Cosa Nuestra – Rauw Alejandro' },
@@ -181,7 +168,7 @@ const questions = [
     correctOptionId: null
   },
   {
-    id: 'q14',
+    id: 'q13',
     text: 'Best Música Urbana Album',
     options: [
       { id: 'q14-a', label: 'Debí Tirar Más Fotos – Bad Bunny' },
@@ -193,7 +180,20 @@ const questions = [
     ],
     locked: false,
     correctOptionId: null
-  }
+  },
+  {
+    id: 'q14',
+    text: 'Best Music Video',
+    options: [
+      { id: 'q12-a', label: '"Manchild" – Sabrina Carpenter' },
+      { id: 'q12-b', label: '"So Be It" – Clipse' },
+      { id: 'q12-c', label: '"Anxiety" – Doechii' },
+      { id: 'q12-d', label: '"Love" – OK Go' },
+      { id: 'q12-e', label: '"Young Lion" – Sade' }
+    ],
+    locked: false,
+    correctOptionId: null
+  },
 ];
 
 const votes = new Map();
