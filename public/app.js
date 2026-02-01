@@ -128,16 +128,14 @@ function renderVoting() {
     }).join('')}
   `;
 
-  if (!me.isAdmin) {
-    appEl.querySelectorAll('.option input[type="radio"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        const optionId = e.target.value;
-        const questionEl = e.target.closest('.question');
-        const questionId = questionEl.dataset.questionId;
-        if (socket && questionId && optionId) socket.emit('vote', { questionId, optionId });
-      });
+  appEl.querySelectorAll('.option input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      const optionId = e.target.value;
+      const questionEl = e.target.closest('.question');
+      const questionId = questionEl.dataset.questionId;
+      if (socket && questionId && optionId) socket.emit('vote', { questionId, optionId });
     });
-  }
+  });
 
   appEl.querySelectorAll('[data-action="lock"]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -270,7 +268,7 @@ async function load() {
     return;
   }
 
-  if (!me.username && !isAdminPage) {
+  if (!me.username) {
     renderUsernameForm();
     return;
   }
