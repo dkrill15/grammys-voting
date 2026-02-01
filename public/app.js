@@ -1,12 +1,77 @@
 const appEl = document.getElementById('app');
-const isAdminPage = window.location.pathname === '/admin';
+const pathname = window.location.pathname;
+const isAdminPage = pathname === '/admin';
+const isStatsPage = pathname === '/stats';
 
-let me = { sessionId: null, isAdmin: false };
+let me = { sessionId: null, isAdmin: false, username: null };
 let questions = [];
 let statsByQuestion = {};
+let leaderboard = [];
 let socket = null;
 
-function render() {
+function nav() {
+  const parts = [];
+  if (!isStatsPage) parts.push('<a href="/stats">Leaderboard</a>');
+  if (!isStatsPage) parts.push('<span class="nav-sep">·</span>');
+  if (isStatsPage) parts.push('<a href="/">Voting</a>');
+  if (me.username) {
+    parts.push('<span class="nav-sep">·</span>');
+    parts.push(`<span class="username-display">${escapeHtml(me.username)}</span> <button type="button" class="link-button" data-action="change-username">Change</button>`);
+  }
+  return `<nav class="top-nav">${parts.join(' ')}</nav>`;
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function renderUsernameForm() {
+  appEl.innerHTML = `
+    <h1>Voting</h1>
+    <p>Enter your name to join.</p>
+    <form id="username-form" class="username-form">
+      <input type="text" id="username-input" placeholder="Your name" maxlength="50" required autofocus>
+      <button type="submit">Continue</button>
+    </form>
+    <p class="error" id="username-error"></p>
+  `;
+  const form = document.getElementById('username-form');
+  const input = document.getElementById('username-input');
+  const errEl = document.getElementById('username-error');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = (input.value || '').trim();
+    if (!name) return;
+    errEl.textContent = '';
+    try {
+      const res = await fetch('/api/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username: name })
+      });
+      if (!res.ok) throw new Error('Failed to set name');
+      const data = await res.json();
+      me.username = data.username;
+      const [questionsRes, statsRes] = await Promise.all([
+        fetch('/api/questions'),
+        fetch('/api/stats', { credentials: 'include' })
+      ]);
+      if (!questionsRes.ok || !statsRes.ok) throw new Error('Failed to load');
+      questions = await questionsRes.json();
+      const statsList = await statsRes.json();
+      statsByQuestion = {};
+      statsList.forEach(s => { if (s) statsByQuestion[s.questionId] = s; });
+      initRest();
+    } catch (err) {
+      errEl.textContent = 'Something went wrong. Try again.';
+    }
+  });
+}
+
+function renderVoting() {
   if (!questions.length) {
     appEl.innerHTML = '<p class="loading">Loading…</p>';
     return;
@@ -22,7 +87,7 @@ function render() {
           <label>Correct answer:</label>
           ${q.options.map(opt => `
             <button type="button" data-action="correct" data-question-id="${q.id}" data-option-id="${opt.id}" ${correctOptionId === opt.id ? 'disabled' : ''}>
-              ${correctOptionId === opt.id ? '✓ ' : ''}${opt.label}
+              ${correctOptionId === opt.id ? '✓ ' : ''}${escapeHtml(opt.label)}
             </button>
           `).join('')}
         ` : ''}
@@ -31,6 +96,7 @@ function render() {
   };
 
   appEl.innerHTML = `
+    ${nav()}
     <h1>${isAdminPage ? 'Admin – Voting' : 'Voting'}</h1>
     ${questions.map(q => {
       const st = statsByQuestion[q.id] || { totals: {}, myVote: null };
@@ -39,7 +105,7 @@ function render() {
       return `
         <div class="question ${locked ? 'locked' : ''}" data-question-id="${q.id}">
           ${locked ? '<span class="locked-badge">Locked</span>' : ''}
-          <h2>${q.text}</h2>
+          <h2>${escapeHtml(q.text)}</h2>
           <ul class="options">
             ${q.options.map(opt => {
               const count = st.totals[opt.id] || 0;
@@ -49,7 +115,7 @@ function render() {
                 <li class="option ${isCorrect ? 'correct' : ''} ${isMyVote ? 'your-vote' : ''}">
                   <input type="radio" name="q-${q.id}" id="opt-${opt.id}" value="${opt.id}"
                     ${locked ? 'disabled' : ''} ${isMyVote ? 'checked' : ''}>
-                  <label for="opt-${opt.id}">${opt.label}</label>
+                  <label for="opt-${opt.id}">${escapeHtml(opt.label)}</label>
                   <span class="count">${count}</span>
                 </li>
               `;
@@ -86,21 +152,112 @@ function render() {
       });
     });
   });
+
+  appEl.querySelectorAll('[data-action="change-username"]').forEach(btn => {
+    btn.addEventListener('click', changeUsername);
+  });
+}
+
+function renderStats() {
+  appEl.innerHTML = `
+    ${nav()}
+    <h1>Leaderboard</h1>
+    <p class="leaderboard-desc">Most correct answers</p>
+    ${leaderboard.length === 0
+      ? '<p class="loading">No results yet. Correct answers are revealed by the host.</p>'
+      : `
+      <ol class="leaderboard">
+        ${leaderboard.map((entry, i) => `
+          <li class="leaderboard-entry ${entry.sessionId === me.sessionId ? 'you' : ''}">
+            <span class="rank">${i + 1}</span>
+            <span class="name">${escapeHtml(entry.username)}</span>
+            <span class="score">${entry.correctCount}</span>
+          </li>
+        `).join('')}
+      </ol>
+    `}
+    <p class="nav-bottom"><a href="/">Back to Voting</a></p>
+  `;
+
+  appEl.querySelectorAll('[data-action="change-username"]').forEach(btn => {
+    btn.addEventListener('click', changeUsername);
+  });
+}
+
+async function changeUsername() {
+  const name = window.prompt('New name', me.username || '');
+  if (name == null) return;
+  const trimmed = String(name).trim();
+  if (!trimmed) return;
+  try {
+    const res = await fetch('/api/me', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username: trimmed })
+    });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    me.username = data.username;
+    if (isStatsPage) {
+      await fetchLeaderboard();
+      renderStats();
+    } else {
+      renderVoting();
+    }
+  } catch (err) {
+    window.alert('Failed to update name.');
+  }
+}
+
+async function fetchLeaderboard() {
+  try {
+    const res = await fetch('/api/leaderboard', { credentials: 'include' });
+    if (res.ok) leaderboard = await res.json();
+  } catch (err) {
+    leaderboard = [];
+  }
+}
+
+function route() {
+  if (isStatsPage) {
+    fetchLeaderboard().then(() => renderStats());
+    return;
+  }
+  renderVoting();
+}
+
+function initRest() {
+  socket = io({ withCredentials: true });
+  socket.on('questionLocked', ({ questionId }) => {
+    const q = questions.find(qq => qq.id === questionId);
+    if (q) q.locked = true;
+    if (!isStatsPage) renderVoting();
+  });
+  socket.on('correctAnswer', ({ questionId, optionId }) => {
+    const q = questions.find(qq => qq.id === questionId);
+    if (q) q.correctOptionId = optionId;
+    if (!isStatsPage) renderVoting();
+    if (isStatsPage) {
+      fetchLeaderboard().then(() => renderStats());
+    }
+  });
+  socket.on('stats', (st) => {
+    if (st && st.questionId) statsByQuestion[st.questionId] = st;
+    if (!isStatsPage) renderVoting();
+  });
+  socket.on('leaderboard', (list) => {
+    leaderboard = list || [];
+    if (isStatsPage) renderStats();
+  });
+  route();
 }
 
 async function load() {
   try {
-    const [meRes, questionsRes, statsRes] = await Promise.all([
-      fetch('/api/me', { credentials: 'include' }),
-      fetch('/api/questions'),
-      fetch('/api/stats', { credentials: 'include' })
-    ]);
-    if (!meRes.ok || !questionsRes.ok || !statsRes.ok) throw new Error('Failed to load');
+    const meRes = await fetch('/api/me', { credentials: 'include' });
+    if (!meRes.ok) throw new Error('Failed to load');
     me = await meRes.json();
-    questions = await questionsRes.json();
-    const statsList = await statsRes.json();
-    statsByQuestion = {};
-    statsList.forEach(s => { if (s) statsByQuestion[s.questionId] = s; });
   } catch (e) {
     appEl.innerHTML = '<p class="error">Failed to load. Refresh the page.</p>';
     return;
@@ -111,25 +268,27 @@ async function load() {
     return;
   }
 
-  render();
+  if (!me.username && !isAdminPage) {
+    renderUsernameForm();
+    return;
+  }
 
-  socket = io({ withCredentials: true });
-  socket.on('connect', () => {});
-  socket.on('connect_error', () => {});
-  socket.on('questionLocked', ({ questionId }) => {
-    const q = questions.find(qq => qq.id === questionId);
-    if (q) q.locked = true;
-    render();
-  });
-  socket.on('correctAnswer', ({ questionId, optionId }) => {
-    const q = questions.find(qq => qq.id === questionId);
-    if (q) q.correctOptionId = optionId;
-    render();
-  });
-  socket.on('stats', (st) => {
-    if (st && st.questionId) statsByQuestion[st.questionId] = st;
-    render();
-  });
+  try {
+    const [questionsRes, statsRes] = await Promise.all([
+      fetch('/api/questions'),
+      fetch('/api/stats', { credentials: 'include' })
+    ]);
+    if (!questionsRes.ok || !statsRes.ok) throw new Error('Failed to load');
+    questions = await questionsRes.json();
+    const statsList = await statsRes.json();
+    statsByQuestion = {};
+    statsList.forEach(s => { if (s) statsByQuestion[s.questionId] = s; });
+  } catch (e) {
+    appEl.innerHTML = '<p class="error">Failed to load. Refresh the page.</p>';
+    return;
+  }
+
+  initRest();
 }
 
 load();

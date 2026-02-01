@@ -24,6 +24,39 @@ const questions = [
 ];
 
 const votes = new Map();
+const usernames = new Map();
+
+function setUsername(sessionId, username) {
+  const name = String(username || '').trim().slice(0, 50);
+  usernames.set(sessionId, name || null);
+  return getUsername(sessionId);
+}
+
+function getUsername(sessionId) {
+  return usernames.get(sessionId) || null;
+}
+
+function getLeaderboard() {
+  const correctCount = new Map();
+  for (const q of questions) {
+    if (!q.correctOptionId) continue;
+    const questionVotes = votes.get(q.id);
+    if (!questionVotes) continue;
+    for (const [sessionId, optionId] of questionVotes) {
+      if (optionId === q.correctOptionId) {
+        correctCount.set(sessionId, (correctCount.get(sessionId) || 0) + 1);
+      }
+    }
+  }
+  const list = Array.from(correctCount.entries())
+    .map(([sessionId, count]) => ({
+      sessionId,
+      username: getUsername(sessionId) || 'Anonymous',
+      correctCount: count
+    }))
+    .sort((a, b) => b.correctCount - a.correctCount);
+  return list;
+}
 
 function getQuestions() {
   return questions.map(q => ({
@@ -95,5 +128,8 @@ module.exports = {
   lockQuestion,
   setCorrectAnswer,
   getStats,
-  getAllStats
+  getAllStats,
+  setUsername,
+  getUsername,
+  getLeaderboard
 };

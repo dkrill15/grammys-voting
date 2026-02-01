@@ -19,6 +19,7 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax' }
 }));
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/admin', (req, res) => {
@@ -29,19 +30,33 @@ app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
-app.get('/api/me', (req, res) => {
-  res.json({
-    sessionId: req.sessionID,
-    isAdmin: !!req.session.isAdmin
-  });
+app.get('/stats', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
 const store = require('./store');
+app.get('/api/me', (req, res) => {
+  res.json({
+    sessionId: req.sessionID,
+    isAdmin: !!req.session.isAdmin,
+    username: store.getUsername(req.sessionID)
+  });
+});
+
+app.put('/api/me', (req, res) => {
+  const username = req.body && req.body.username;
+  store.setUsername(req.sessionID, username);
+  res.json({ username: store.getUsername(req.sessionID) });
+});
+
 app.get('/api/questions', (req, res) => {
   res.json(store.getQuestions());
 });
 app.get('/api/stats', (req, res) => {
   res.json(store.getAllStats(req.sessionID));
+});
+app.get('/api/leaderboard', (req, res) => {
+  res.json(store.getLeaderboard());
 });
 
 const httpServer = createServer(app);

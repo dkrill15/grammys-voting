@@ -51,6 +51,7 @@ function attach(io, sessionStore, sessionSecret) {
       if (!ok) return;
       io.emit('correctAnswer', { questionId, optionId });
       broadcastStatsForQuestion(io, questionId);
+      io.emit('leaderboard', store.getLeaderboard());
     });
   });
 }

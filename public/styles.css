@@ -112,3 +112,97 @@ h1 {
 .loading {
   color: #666;
 }
+
+.top-nav {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.top-nav a {
+  color: #06c;
+  text-decoration: none;
+}
+
+.top-nav .nav-sep {
+  color: #999;
+  margin: 0 0.25rem;
+}
+
+.username-display {
+  font-weight: 500;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  color: #06c;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.username-form {
+  margin: 1rem 0;
+}
+
+.username-form input {
+  padding: 0.5rem;
+  font-size: 1rem;
+  margin-right: 0.5rem;
+  max-width: 200px;
+}
+
+.username-form button {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.leaderboard-desc {
+  color: #666;
+  font-size: 0.875rem;
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+}
+
+.leaderboard {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.leaderboard-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.leaderboard-entry .rank {
+  font-weight: bold;
+  min-width: 1.5rem;
+}
+
+.leaderboard-entry .name {
+  flex: 1;
+}
+
+.leaderboard-entry .score {
+  color: #666;
+  font-weight: 500;
+}
+
+.leaderboard-entry.you {
+  background: #e8f4ff;
+}
+
+.nav-bottom {
+  margin-top: 1.5rem;
+}
+
+.nav-bottom a {
+  color: #06c;
+  text-decoration: none;
+}
