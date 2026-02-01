@@ -9,6 +9,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret';
 const ADMIN_SECRET = process.env.ADMIN_SECRET || 'admin';
+const SESSION_MAX_AGE_MS = process.env.SESSION_MAX_AGE_MS
+  ? parseInt(process.env.SESSION_MAX_AGE_MS, 10)
+  : 7 * 24 * 60 * 60 * 1000;
 
 const sessionStore = new session.MemoryStore();
 app.use(session({
@@ -16,7 +19,11 @@ app.use(session({
   resave: false,
   saveUninitialized: true,
   store: sessionStore,
-  cookie: { httpOnly: true, sameSite: 'lax' }
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: SESSION_MAX_AGE_MS
+  }
 }));
 
 app.use(express.json());
