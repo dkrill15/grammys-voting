@@ -1,36 +1,83 @@
+@font-face {
+  font-family: 'Galaxie Polaris';
+  src: url('/fonts/GalaxiePolaris-Book.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Galaxie Polaris';
+  src: url('/fonts/GalaxiePolaris-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  --primary: #000000;
+  --secondary: #b69859;
+  --secondary-light: rgba(182, 152, 89, 0.15);
+  --secondary-border: rgba(182, 152, 89, 0.4);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Galaxie Polaris', system-ui, -apple-system, sans-serif;
+  color: var(--primary);
   margin: 0;
   padding: 1rem;
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+  text-align: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--secondary);
+}
+
+#app {
+  flex: 1;
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   margin-top: 0;
+  color: var(--primary);
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 .question {
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid var(--secondary-border);
+  border-radius: 6px;
   padding: 1rem;
   margin-bottom: 1rem;
+  background: #fff;
 }
 
 .question.locked {
-  opacity: 0.9;
-  background: #f5f5f5;
+  opacity: 0.92;
+  background: var(--secondary-light);
+  border-color: var(--secondary-border);
 }
 
 .question h2 {
   font-size: 1rem;
   margin: 0 0 0.5rem 0;
+  color: var(--primary);
+  font-weight: 400;
 }
 
 .options {
@@ -44,7 +91,7 @@ h1 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--secondary-border);
 }
 
 .option:last-child {
@@ -53,37 +100,41 @@ h1 {
 
 .option input[type="radio"] {
   margin: 0;
+  accent-color: var(--secondary);
 }
 
 .option label {
   flex: 1;
   cursor: pointer;
+  color: var(--primary);
 }
 
 .option .count {
-  color: #666;
+  color: var(--secondary);
   font-size: 0.875rem;
 }
 
 .option.correct {
-  font-weight: bold;
-  color: #0a0;
+  font-weight: 700;
+  color: var(--secondary);
+  border-left: 3px solid var(--secondary);
+  padding-left: 0.5rem;
 }
 
 .option.your-vote {
-  background: #e8f4ff;
+  background: var(--secondary-light);
 }
 
 .stats {
   font-size: 0.875rem;
-  color: #666;
+  color: var(--secondary);
   margin-top: 0.25rem;
 }
 
 .locked-badge {
   display: inline-block;
-  background: #666;
-  color: #fff;
+  background: var(--secondary);
+  color: var(--primary);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   font-size: 0.75rem;
@@ -93,7 +144,14 @@ h1 {
 .admin-controls {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--secondary-border);
+}
+
+.admin-controls label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--secondary);
+  font-size: 0.875rem;
 }
 
 .admin-controls button {
@@ -102,34 +160,54 @@ h1 {
   padding: 0.4rem 0.75rem;
   font-size: 0.875rem;
   cursor: pointer;
+  font-family: inherit;
+  color: var(--primary);
+  background: #fff;
+  border: 1px solid var(--secondary);
+}
+
+.admin-controls button:hover:not(:disabled) {
+  background: var(--secondary-light);
+}
+
+.admin-controls button:disabled {
+  opacity: 0.7;
+  cursor: default;
 }
 
 .error {
-  color: #c00;
+  color: #a00;
   margin-top: 0.5rem;
 }
 
 .loading {
-  color: #666;
+  color: var(--secondary);
 }
 
 .top-nav {
   margin-bottom: 1rem;
   font-size: 0.875rem;
+  color: var(--primary);
 }
 
 .top-nav a {
-  color: #06c;
+  color: var(--secondary);
   text-decoration: none;
 }
 
+.top-nav a:hover {
+  text-decoration: underline;
+}
+
 .top-nav .nav-sep {
-  color: #999;
+  color: var(--secondary);
   margin: 0 0.25rem;
+  opacity: 0.7;
 }
 
 .username-display {
   font-weight: 500;
+  color: var(--primary);
 }
 
 .link-button {
@@ -137,9 +215,14 @@ h1 {
   border: none;
   padding: 0;
   font-size: inherit;
-  color: #06c;
+  font-family: inherit;
+  color: var(--secondary);
   cursor: pointer;
   text-decoration: underline;
+}
+
+.link-button:hover {
+  text-decoration: none;
 }
 
 .username-form {
@@ -151,16 +234,27 @@ h1 {
   font-size: 1rem;
   margin-right: 0.5rem;
   max-width: 200px;
+  font-family: inherit;
+  border: 1px solid var(--secondary-border);
+  color: var(--primary);
 }
 
 .username-form button {
   padding: 0.5rem 1rem;
   font-size: 1rem;
   cursor: pointer;
+  font-family: inherit;
+  color: var(--primary);
+  background: #fff;
+  border: 1px solid var(--secondary);
+}
+
+.username-form button:hover {
+  background: var(--secondary-light);
 }
 
 .leaderboard-desc {
-  color: #666;
+  color: var(--secondary);
   font-size: 0.875rem;
   margin-top: -0.5rem;
   margin-bottom: 1rem;
@@ -177,25 +271,27 @@ h1 {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--secondary-border);
 }
 
 .leaderboard-entry .rank {
   font-weight: bold;
   min-width: 1.5rem;
+  color: var(--secondary);
 }
 
 .leaderboard-entry .name {
   flex: 1;
+  color: var(--primary);
 }
 
 .leaderboard-entry .score {
-  color: #666;
+  color: var(--secondary);
   font-weight: 500;
 }
 
 .leaderboard-entry.you {
-  background: #e8f4ff;
+  background: var(--secondary-light);
 }
 
 .nav-bottom {
@@ -203,6 +299,24 @@ h1 {
 }
 
 .nav-bottom a {
-  color: #06c;
+  color: var(--secondary);
   text-decoration: none;
+}
+
+.nav-bottom a:hover {
+  text-decoration: underline;
+}
+
+.site-footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--secondary-border);
+  text-align: center;
+}
+
+.footer-image {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
 }

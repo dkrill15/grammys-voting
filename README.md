@@ -18,6 +18,8 @@ Local voting app for award-style multiple-choice questions. Participants vote fr
 
    Edit `.env`: set `SESSION_SECRET` and `ADMIN_SECRET` (and optionally `PORT`).
 
+3. (Optional) To show the Recording Academy footer image, copy `rec-academy.avif` into `public/`.
+
 ## Run
 
 ```bash
