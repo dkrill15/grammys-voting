@@ -209,25 +209,33 @@ function getUsername(sessionId) {
   return usernames.get(sessionId) || null;
 }
 
+function getQuestionPoints(questionId) {
+  return ['q1', 'q2', 'q3', 'q4'].includes(questionId) ? 10 : 5;
+}
+
 function getLeaderboard() {
-  const correctCount = new Map();
+  const pointsBySession = new Map();
+  for (const sessionId of usernames.keys()) {
+    pointsBySession.set(sessionId, 0);
+  }
   for (const q of questions) {
     if (!q.correctOptionId) continue;
     const questionVotes = votes.get(q.id);
     if (!questionVotes) continue;
+    const pts = getQuestionPoints(q.id);
     for (const [sessionId, optionId] of questionVotes) {
       if (optionId === q.correctOptionId) {
-        correctCount.set(sessionId, (correctCount.get(sessionId) || 0) + 1);
+        pointsBySession.set(sessionId, (pointsBySession.get(sessionId) || 0) + pts);
       }
     }
   }
-  const list = Array.from(correctCount.entries())
-    .map(([sessionId, count]) => ({
+  const list = Array.from(pointsBySession.entries())
+    .map(([sessionId, points]) => ({
       sessionId,
       username: getUsername(sessionId) || 'Anonymous',
-      correctCount: count
+      points
     }))
-    .sort((a, b) => b.correctCount - a.correctCount);
+    .sort((a, b) => b.points - a.points);
   return list;
 }
 
@@ -237,7 +245,8 @@ function getQuestions() {
     text: q.text,
     options: q.options.map(o => ({ id: o.id, label: o.label })),
     locked: q.locked,
-    correctOptionId: q.correctOptionId
+    correctOptionId: q.correctOptionId,
+    points: getQuestionPoints(q.id)
   }));
 }
 

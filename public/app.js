@@ -105,7 +105,7 @@ function renderVoting() {
       return `
         <div class="question ${locked ? 'locked' : ''}" data-question-id="${q.id}">
           ${locked ? '<span class="locked-badge">Locked</span>' : ''}
-          <h2>${escapeHtml(q.text)}</h2>
+          <h2>${escapeHtml(q.text)} <span class="question-points">– ${q.points ?? 5} points</span></h2>
           <ul class="options">
             ${q.options.map(opt => {
               const count = st.totals[opt.id] || 0;
@@ -171,7 +171,7 @@ function renderStats() {
           <li class="leaderboard-entry ${entry.sessionId === me.sessionId ? 'you' : ''}">
             <span class="rank">${i + 1}</span>
             <span class="name">${escapeHtml(entry.username)}</span>
-            <span class="score">${entry.correctCount}</span>
+            <span class="score">${entry.points}</span>
           </li>
         `).join('')}
       </ol>

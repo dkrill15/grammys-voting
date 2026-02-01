@@ -80,6 +80,11 @@ h1 {
   font-weight: 400;
 }
 
+.question-points {
+  color: var(--secondary);
+  font-weight: 400;
+}
+
 .options {
   list-style: none;
   padding: 0;
