@@ -171,7 +171,7 @@ function getUserKey(sessionId) {
 }
 
 function getQuestionPoints(questionId) {
-  return ['q1', 'q2', 'q3', 'q4'].includes(questionId) ? 10 : 5;
+  return ['q1', 'q2', 'q3', 'q4'].includes(questionId) ? 2 : 1;
 }
 
 function getLeaderboard() {

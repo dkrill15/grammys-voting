@@ -16,7 +16,7 @@ function nav() {
   if (isStatsPage) parts.push('<a href="/">Voting</a>');
   if (me.username) {
     parts.push('<span class="nav-sep">·</span>');
-    parts.push(`<span class="username-display">${escapeHtml(me.username)}</span> <button type="button" class="link-button" data-action="change-username">Change</button>`);
+    parts.push(`<span class="username-display">${escapeHtml(me.username)}</span>`);
   }
   return `<nav class="top-nav">${parts.join(' ')}</nav>`;
 }
@@ -106,7 +106,7 @@ function renderVoting() {
       return `
         <div class="question ${locked ? 'locked' : ''}" data-question-id="${q.id}">
           ${locked ? '<span class="locked-badge">Locked</span>' : ''}
-          <h2>${escapeHtml(q.text)} <span class="question-points">– ${q.points ?? 5} points</span></h2>
+          <h2>${escapeHtml(q.text)} <span class="question-points">– ${q.points ?? 1} points</span></h2>
           <ul class="options">
             ${q.options.map(opt => {
               const count = st.totals[opt.id] || 0;
@@ -152,9 +152,6 @@ function renderVoting() {
     });
   });
 
-  appEl.querySelectorAll('[data-action="change-username"]').forEach(btn => {
-    btn.addEventListener('click', changeUsername);
-  });
 }
 
 function renderStats() {
@@ -177,37 +174,6 @@ function renderStats() {
     `}
     <p class="nav-bottom"><a href="/">Back to Voting</a></p>
   `;
-
-  appEl.querySelectorAll('[data-action="change-username"]').forEach(btn => {
-    btn.addEventListener('click', changeUsername);
-  });
-}
-
-async function changeUsername() {
-  const name = window.prompt('New name', me.username || '');
-  if (name == null) return;
-  const trimmed = String(name).trim();
-  if (!trimmed) return;
-  try {
-    const res = await fetch('/api/me', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ username: trimmed })
-    });
-    if (!res.ok) throw new Error();
-    const data = await res.json();
-    me.username = data.username;
-    me.userKey = data.userKey ?? null;
-    if (isStatsPage) {
-      await fetchLeaderboard();
-      renderStats();
-    } else {
-      renderVoting();
-    }
-  } catch (err) {
-    window.alert('Failed to update name.');
-  }
 }
 
 async function fetchLeaderboard() {
