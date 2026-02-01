@@ -3,7 +3,7 @@ const pathname = window.location.pathname;
 const isAdminPage = pathname === '/admin';
 const isStatsPage = pathname === '/stats';
 
-let me = { sessionId: null, isAdmin: false, username: null };
+let me = { sessionId: null, isAdmin: false, username: null, userKey: null };
 let questions = [];
 let statsByQuestion = {};
 let leaderboard = [];
@@ -55,6 +55,7 @@ function renderUsernameForm() {
       if (!res.ok) throw new Error('Failed to set name');
       const data = await res.json();
       me.username = data.username;
+      me.userKey = data.userKey ?? null;
       const [questionsRes, statsRes] = await Promise.all([
         fetch('/api/questions'),
         fetch('/api/stats', { credentials: 'include' })
@@ -168,7 +169,7 @@ function renderStats() {
       : `
       <ol class="leaderboard">
         ${leaderboard.map((entry, i) => `
-          <li class="leaderboard-entry ${entry.sessionId === me.sessionId ? 'you' : ''}">
+          <li class="leaderboard-entry ${entry.userKey && entry.userKey === me.userKey ? 'you' : ''}">
             <span class="rank">${i + 1}</span>
             <span class="name">${escapeHtml(entry.username)}</span>
             <span class="score">${entry.points}</span>
@@ -199,6 +200,7 @@ async function changeUsername() {
     if (!res.ok) throw new Error();
     const data = await res.json();
     me.username = data.username;
+    me.userKey = data.userKey ?? null;
     if (isStatsPage) {
       await fetchLeaderboard();
       renderStats();

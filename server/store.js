@@ -1,3 +1,8 @@
+const fs = require('fs');
+const path = require('path');
+
+const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, '..', 'data', 'state.json');
+
 const questions = [
   {
     id: 'q1',
@@ -197,16 +202,37 @@ const questions = [
 ];
 
 const votes = new Map();
-const usernames = new Map();
+const displayNames = new Map();
+const sessionToUser = new Map();
+
+function normalizeUsername(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/\s/g, '')
+    .replace(/[^a-z]/g, '');
+}
 
 function setUsername(sessionId, username) {
   const name = String(username || '').trim().slice(0, 50);
-  usernames.set(sessionId, name || null);
+  const normalized = normalizeUsername(name);
+  if (!normalized) return getUsername(sessionId);
+  if (displayNames.has(normalized)) {
+    sessionToUser.set(sessionId, normalized);
+  } else {
+    displayNames.set(normalized, name);
+    sessionToUser.set(sessionId, normalized);
+  }
+  saveState();
   return getUsername(sessionId);
 }
 
 function getUsername(sessionId) {
-  return usernames.get(sessionId) || null;
+  const norm = sessionToUser.get(sessionId);
+  return displayNames.get(norm) || norm || null;
+}
+
+function getUserKey(sessionId) {
+  return sessionToUser.get(sessionId) || null;
 }
 
 function getQuestionPoints(questionId) {
@@ -214,25 +240,25 @@ function getQuestionPoints(questionId) {
 }
 
 function getLeaderboard() {
-  const pointsBySession = new Map();
-  for (const sessionId of usernames.keys()) {
-    pointsBySession.set(sessionId, 0);
+  const pointsByUser = new Map();
+  for (const norm of displayNames.keys()) {
+    pointsByUser.set(norm, 0);
   }
   for (const q of questions) {
     if (!q.correctOptionId) continue;
     const questionVotes = votes.get(q.id);
     if (!questionVotes) continue;
     const pts = getQuestionPoints(q.id);
-    for (const [sessionId, optionId] of questionVotes) {
+    for (const [norm, optionId] of questionVotes) {
       if (optionId === q.correctOptionId) {
-        pointsBySession.set(sessionId, (pointsBySession.get(sessionId) || 0) + pts);
+        pointsByUser.set(norm, (pointsByUser.get(norm) || 0) + pts);
       }
     }
   }
-  const list = Array.from(pointsBySession.entries())
-    .map(([sessionId, points]) => ({
-      sessionId,
-      username: getUsername(sessionId) || 'Anonymous',
+  const list = Array.from(pointsByUser.entries())
+    .map(([norm, points]) => ({
+      userKey: norm,
+      username: displayNames.get(norm) || norm || 'Anonymous',
       points
     }))
     .sort((a, b) => b.points - a.points);
@@ -254,13 +280,90 @@ function getQuestion(questionId) {
   return questions.find(q => q.id === questionId);
 }
 
+function saveState() {
+  try {
+    const dir = path.dirname(STATE_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const state = {
+      questions: questions.map(q => ({ id: q.id, locked: q.locked, correctOptionId: q.correctOptionId })),
+      votes: Object.fromEntries(
+        [...votes.entries()].map(([qid, m]) => [qid, Object.fromEntries(m)])
+      ),
+      displayNames: Object.fromEntries(displayNames)
+    };
+    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to save state:', err.message);
+  }
+}
+
+function loadState() {
+  try {
+    if (!fs.existsSync(STATE_FILE)) return false;
+    const data = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+    if (data.questions) {
+      for (const qs of data.questions) {
+        const q = questions.find(qq => qq.id === qs.id);
+        if (q) {
+          q.locked = !!qs.locked;
+          q.correctOptionId = qs.correctOptionId ?? null;
+        }
+      }
+    }
+    if (data.displayNames && typeof data.displayNames === 'object') {
+      displayNames.clear();
+      for (const [norm, name] of Object.entries(data.displayNames)) {
+        displayNames.set(norm, name);
+      }
+      votes.clear();
+      if (data.votes && typeof data.votes === 'object') {
+        for (const [qid, obj] of Object.entries(data.votes)) {
+          if (obj && typeof obj === 'object') {
+            votes.set(qid, new Map(Object.entries(obj)));
+          }
+        }
+      }
+    } else if (data.usernames && typeof data.usernames === 'object' && data.votes && typeof data.votes === 'object') {
+      displayNames.clear();
+      sessionToUser.clear();
+      const oldUsernames = data.usernames;
+      const sidToNorm = new Map();
+      for (const [sid, name] of Object.entries(oldUsernames)) {
+        const norm = normalizeUsername(name);
+        if (!norm) continue;
+        if (!displayNames.has(norm)) displayNames.set(norm, (name || '').trim() || norm);
+        sidToNorm.set(sid, norm);
+      }
+      votes.clear();
+      for (const [qid, obj] of Object.entries(data.votes)) {
+        if (!obj || typeof obj !== 'object') continue;
+        const newMap = new Map();
+        for (const [sid, optionId] of Object.entries(obj)) {
+          const norm = sidToNorm.get(sid);
+          if (norm) newMap.set(norm, optionId);
+        }
+        votes.set(qid, newMap);
+      }
+      saveState();
+    }
+    console.log('Loaded state from', STATE_FILE);
+    return true;
+  } catch (err) {
+    console.error('Failed to load state:', err.message);
+    return false;
+  }
+}
+
 function setVote(questionId, sessionId, optionId) {
+  const norm = sessionToUser.get(sessionId);
+  if (!norm) return false;
   const q = getQuestion(questionId);
   if (!q || q.locked) return false;
   const validOption = q.options.some(o => o.id === optionId);
   if (!validOption) return false;
   if (!votes.has(questionId)) votes.set(questionId, new Map());
-  votes.get(questionId).set(sessionId, optionId);
+  votes.get(questionId).set(norm, optionId);
+  saveState();
   return true;
 }
 
@@ -268,6 +371,7 @@ function lockQuestion(questionId) {
   const q = getQuestion(questionId);
   if (!q) return false;
   q.locked = true;
+  saveState();
   return true;
 }
 
@@ -277,10 +381,12 @@ function setCorrectAnswer(questionId, optionId) {
   const validOption = q.options.some(o => o.id === optionId);
   if (!validOption) return false;
   q.correctOptionId = optionId;
+  saveState();
   return true;
 }
 
 function getStats(questionId, sessionId) {
+  const norm = sessionToUser.get(sessionId);
   const q = getQuestion(questionId);
   if (!q) return null;
   const questionVotes = votes.get(questionId);
@@ -291,7 +397,7 @@ function getStats(questionId, sessionId) {
       totals[optionId] = (totals[optionId] || 0) + 1;
     }
   }
-  const myVote = questionVotes ? questionVotes.get(sessionId) : null;
+  const myVote = norm && questionVotes ? questionVotes.get(norm) : null;
   return {
     questionId,
     totals,
@@ -313,5 +419,8 @@ module.exports = {
   getAllStats,
   setUsername,
   getUsername,
-  getLeaderboard
+  getUserKey,
+  getLeaderboard,
+  saveState,
+  loadState
 };

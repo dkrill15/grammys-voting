@@ -42,18 +42,26 @@ app.get('/stats', (req, res) => {
 });
 
 const store = require('./store');
+const shouldLoadState = process.env.LOAD_STATE === '1' || process.argv.includes('--load-state');
+if (shouldLoadState) {
+  store.loadState();
+}
 app.get('/api/me', (req, res) => {
   res.json({
     sessionId: req.sessionID,
     isAdmin: !!req.session.isAdmin,
-    username: store.getUsername(req.sessionID)
+    username: store.getUsername(req.sessionID),
+    userKey: store.getUserKey(req.sessionID)
   });
 });
 
 app.put('/api/me', (req, res) => {
   const username = req.body && req.body.username;
   store.setUsername(req.sessionID, username);
-  res.json({ username: store.getUsername(req.sessionID) });
+  res.json({
+    username: store.getUsername(req.sessionID),
+    userKey: store.getUserKey(req.sessionID)
+  });
 });
 
 app.get('/api/questions', (req, res) => {
