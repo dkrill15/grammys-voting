@@ -82,19 +82,6 @@ const questions = [
     correctOptionId: null
   },
   {
-    id: 'q6',
-    text: 'Best Pop Duo/Group Performance',
-    options: [
-      { id: 'q6-a', label: '"Defying Gravity" – Cynthia Erivo & Ariana Grande' },
-      { id: 'q6-b', label: '"Golden" (from KPop Demon Hunters) – Huntrix: Ejae, Audrey Nuna & Rei Ami' },
-      { id: 'q6-c', label: '"Gabriela" – Katseye' },
-      { id: 'q6-d', label: '"APT." – Rosé & Bruno Mars' },
-      { id: 'q6-e', label: '"30 for 30" – SZA featuring Kendrick Lamar' }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
-  {
     id: 'q7',
     text: 'Best Pop Vocal Album',
     options: [
@@ -103,19 +90,6 @@ const questions = [
       { id: 'q7-c', label: 'Something Beautiful – Miley Cyrus' },
       { id: 'q7-d', label: 'Mayhem – Lady Gaga' },
       { id: 'q7-e', label: "I've Tried Everything but Therapy (Part 2) – Teddy Swims" }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
-  {
-    id: 'q8',
-    text: 'Best Dance/Electronic Album',
-    options: [
-      { id: 'q8-a', label: 'Eusexua – FKA Twigs' },
-      { id: 'q8-b', label: 'Ten Days – Fred Again..' },
-      { id: 'q8-c', label: 'Fancy That – PinkPantheress' },
-      { id: 'q8-d', label: 'Inhale / Exhale – Rüfüs Du Sol' },
-      { id: 'q8-e', label: 'Fuck U Skrillex You Think Ur Andy Warhol But Ur Not!! <3 – Skrillex' }
     ],
     locked: false,
     correctOptionId: null
@@ -147,32 +121,6 @@ const questions = [
     correctOptionId: null
   },
   {
-    id: 'q11',
-    text: 'Best R&B Song',
-    options: [
-      { id: 'q11-a', label: '"Folded" – Kehlani' },
-      { id: 'q11-b', label: '"Heart of a Woman" – Summer Walker' },
-      { id: 'q11-c', label: '"It Depends" – Chris Brown featuring Bryson Tiller' },
-      { id: 'q11-d', label: '"Overqualified" – Durand Bernarr' },
-      { id: 'q11-e', label: '"Yes It Is" – Leon Thomas' }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
-  {
-    id: 'q12',
-    text: 'Best Latin Pop Album',
-    options: [
-      { id: 'q13-a', label: 'Cosa Nuestra – Rauw Alejandro' },
-      { id: 'q13-b', label: 'Bogotá Deluxe – Andrés Cepeda' },
-      { id: 'q13-c', label: 'Tropicoqueta – Karol G' },
-      { id: 'q13-d', label: 'Cancionera – Natalia Lafourcade' },
-      { id: 'q13-e', label: '¿Y Ahora Qué? – Alejandro Sanz' }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
-  {
     id: 'q13',
     text: 'Best Música Urbana Album',
     options: [
@@ -185,20 +133,7 @@ const questions = [
     ],
     locked: false,
     correctOptionId: null
-  },
-  {
-    id: 'q14',
-    text: 'Best Music Video',
-    options: [
-      { id: 'q12-a', label: '"Manchild" – Sabrina Carpenter' },
-      { id: 'q12-b', label: '"So Be It" – Clipse' },
-      { id: 'q12-c', label: '"Anxiety" – Doechii' },
-      { id: 'q12-d', label: '"Love" – OK Go' },
-      { id: 'q12-e', label: '"Young Lion" – Sade' }
-    ],
-    locked: false,
-    correctOptionId: null
-  },
+  }
 ];
 
 const votes = new Map();
