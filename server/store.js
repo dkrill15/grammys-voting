@@ -140,6 +140,104 @@ const votes = new Map();
 const displayNames = new Map();
 const sessionToUser = new Map();
 
+let guestAwardsLive = false;
+let guestAwardsQuestions = [];
+
+/** Preloaded Guest Award categories, in order. Add more here as needed. */
+const GUEST_AWARDS_CATEGORIES = [
+  'Early Bird Award',
+  'Rotten Egg Award',
+  'The Boozey Award',
+  'Best Dressed',
+  'Miss Congeniality Award',
+  'Most Enthusiastic Award',
+  'Just Here for Fun Award',
+  'Worst Guesser Award',
+  'Aperol Spritz Fiend Award',
+  'Green Award',
+  'Most Tasteful Award',
+  'Biggest Vegetable Eater',
+];
+
+function ensureGuestAwardsQuestionCount() {
+  const n = displayNames.size;
+  while (guestAwardsQuestions.length < n) {
+    const i = guestAwardsQuestions.length;
+    guestAwardsQuestions.push({
+      id: `gq${i + 1}`,
+      text: (GUEST_AWARDS_CATEGORIES[i] ?? '').trim(),
+      locked: false
+    });
+  }
+  if (guestAwardsQuestions.length > n) {
+    guestAwardsQuestions = guestAwardsQuestions.slice(0, n);
+  }
+}
+
+function getGuestAwardsQuestion(questionId) {
+  return guestAwardsQuestions.find(q => q.id === questionId);
+}
+
+function getGuestAwardsQuestions() {
+  if (!guestAwardsLive) return { live: false, questions: [] };
+  ensureGuestAwardsQuestionCount();
+  const playerOptions = Array.from(displayNames.entries()).map(([id, label]) => ({ id, label }));
+  return {
+    live: true,
+    questions: guestAwardsQuestions.map(q => ({
+      id: q.id,
+      text: q.text,
+      locked: q.locked,
+      options: playerOptions
+    }))
+  };
+}
+
+function setGuestAwardsLive(live) {
+  guestAwardsLive = !!live;
+  if (guestAwardsLive) ensureGuestAwardsQuestionCount();
+  saveState();
+}
+
+function setGuestAwardsCategories(categories) {
+  if (!Array.isArray(categories)) return;
+  ensureGuestAwardsQuestionCount();
+  categories.forEach((text, i) => {
+    if (i < guestAwardsQuestions.length) guestAwardsQuestions[i].text = String(text || '').trim();
+  });
+  saveState();
+}
+
+function lockGuestAwardsQuestion(questionId) {
+  const q = getGuestAwardsQuestion(questionId);
+  if (!q) return false;
+  q.locked = true;
+  saveState();
+  return true;
+}
+
+function getGuestAwardsStats(questionId, sessionId) {
+  const q = getGuestAwardsQuestion(questionId);
+  if (!q) return null;
+  const norm = sessionToUser.get(sessionId);
+  const questionVotes = votes.get(questionId);
+  const playerOptions = Array.from(displayNames.entries()).map(([id]) => id);
+  const totals = {};
+  playerOptions.forEach(optId => { totals[optId] = 0; });
+  if (questionVotes) {
+    for (const [, optionId] of questionVotes) {
+      if (totals.hasOwnProperty(optionId)) totals[optionId] = (totals[optionId] || 0) + 1;
+    }
+  }
+  const myVote = norm && questionVotes ? questionVotes.get(norm) : null;
+  return { questionId, totals, myVote: myVote || null };
+}
+
+function getAllGuestAwardsStats(sessionId) {
+  if (!guestAwardsLive) return [];
+  return guestAwardsQuestions.map(q => getGuestAwardsStats(q.id, sessionId)).filter(Boolean);
+}
+
 function normalizeUsername(s) {
   return String(s || '')
     .toLowerCase()
@@ -224,7 +322,9 @@ function saveState() {
       votes: Object.fromEntries(
         [...votes.entries()].map(([qid, m]) => [qid, Object.fromEntries(m)])
       ),
-      displayNames: Object.fromEntries(displayNames)
+      displayNames: Object.fromEntries(displayNames),
+      guestAwardsLive,
+      guestAwardsQuestions: guestAwardsQuestions.map(q => ({ id: q.id, text: q.text, locked: q.locked }))
     };
     fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
   } catch (err) {
@@ -281,6 +381,14 @@ function loadState() {
       }
       saveState();
     }
+    if (data.guestAwardsLive !== undefined) guestAwardsLive = !!data.guestAwardsLive;
+    if (Array.isArray(data.guestAwardsQuestions)) {
+      guestAwardsQuestions = data.guestAwardsQuestions.map((q, i) => ({
+        id: q.id || `gq${i + 1}`,
+        text: q.text || '',
+        locked: !!q.locked
+      }));
+    }
     console.log('Loaded state from', STATE_FILE);
     return true;
   } catch (err) {
@@ -292,6 +400,15 @@ function loadState() {
 function setVote(questionId, sessionId, optionId) {
   const norm = sessionToUser.get(sessionId);
   if (!norm) return false;
+  if (questionId.startsWith('gq')) {
+    const gq = getGuestAwardsQuestion(questionId);
+    if (!gq || gq.locked || !guestAwardsLive) return false;
+    if (!displayNames.has(optionId)) return false;
+    if (!votes.has(questionId)) votes.set(questionId, new Map());
+    votes.get(questionId).set(norm, optionId);
+    saveState();
+    return true;
+  }
   const q = getQuestion(questionId);
   if (!q || q.locked) return false;
   const validOption = q.options.some(o => o.id === optionId);
@@ -303,6 +420,9 @@ function setVote(questionId, sessionId, optionId) {
 }
 
 function lockQuestion(questionId) {
+  if (questionId.startsWith('gq')) {
+    return lockGuestAwardsQuestion(questionId);
+  }
   const q = getQuestion(questionId);
   if (!q) return false;
   q.locked = true;
@@ -321,6 +441,9 @@ function setCorrectAnswer(questionId, optionId) {
 }
 
 function getStats(questionId, sessionId) {
+  if (questionId.startsWith('gq')) {
+    return getGuestAwardsStats(questionId, sessionId);
+  }
   const norm = sessionToUser.get(sessionId);
   const q = getQuestion(questionId);
   if (!q) return null;
@@ -341,7 +464,9 @@ function getStats(questionId, sessionId) {
 }
 
 function getAllStats(sessionId) {
-  return questions.map(q => getStats(q.id, sessionId)).filter(Boolean);
+  const nomStats = questions.map(q => getStats(q.id, sessionId)).filter(Boolean);
+  const guestStats = getAllGuestAwardsStats(sessionId);
+  return nomStats.concat(guestStats);
 }
 
 module.exports = {
@@ -356,6 +481,11 @@ module.exports = {
   getUsername,
   getUserKey,
   getLeaderboard,
+  getGuestAwardsQuestions,
+  setGuestAwardsLive,
+  setGuestAwardsCategories,
+  lockGuestAwardsQuestion,
+  getAllGuestAwardsStats,
   saveState,
   loadState
 };

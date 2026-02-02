@@ -41,6 +41,10 @@ app.get('/stats', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
+app.get('/guest-awards', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
 const store = require('./store');
 const shouldLoadState = process.env.LOAD_STATE === '1' || process.argv.includes('--load-state');
 if (shouldLoadState) {
@@ -74,8 +78,33 @@ app.get('/api/leaderboard', (req, res) => {
   res.json(store.getLeaderboard());
 });
 
+app.get('/api/guest-awards', (req, res) => {
+  res.json(store.getGuestAwardsQuestions());
+});
+
+app.get('/api/guest-awards/stats', (req, res) => {
+  res.json(store.getAllGuestAwardsStats(req.sessionID));
+});
+
+app.put('/api/guest-awards/live', (req, res) => {
+  if (!req.session.isAdmin) return res.status(403).json({ error: 'Admin only' });
+  const live = !!(req.body && req.body.live);
+  store.setGuestAwardsLive(live);
+  const io = app.get('io');
+  if (io) io.emit('guestAwardsLive', live);
+  res.json({ live: store.getGuestAwardsQuestions().live });
+});
+
+app.put('/api/guest-awards/categories', (req, res) => {
+  if (!req.session.isAdmin) return res.status(403).json({ error: 'Admin only' });
+  const categories = req.body && req.body.categories;
+  store.setGuestAwardsCategories(categories);
+  res.json({ ok: true });
+});
+
 const httpServer = createServer(app);
 const io = new Server(httpServer);
+app.set('io', io);
 
 const socketHandlers = require('./socketHandlers');
 socketHandlers.attach(io, sessionStore, SESSION_SECRET);

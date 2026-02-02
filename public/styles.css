@@ -325,3 +325,22 @@ h1 {
   display: block;
   margin: 0 auto;
 }
+
+/* Guest Awards */
+.admin-enable {
+  margin-top: 1rem;
+}
+
+.admin-enable button {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--primary);
+  background: #fff;
+  border: 1px solid var(--secondary);
+}
+
+.admin-enable button:hover {
+  background: var(--secondary-light);
+}
