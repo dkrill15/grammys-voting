@@ -16,6 +16,7 @@ let socket = null;
 function nav() {
   const parts = [];
   if (!isStatsPage) parts.push('<a href="/stats">Leaderboard</a>');
+  parts.push('<a href="https://tinyurl.com/2zub4txn" target="_blank" rel="noopener noreferrer">Drink Menu</a>');
   if (isStatsPage || isGuestAwardsPage) parts.push('<a href="/">Voting</a>');
   if (!isStatsPage && !isGuestAwardsPage) parts.push('<a href="/guest-awards">Guest Awards</a>');
   if (me.username) parts.push(`<span class="username-display">${escapeHtml(me.username)}</span>`);
